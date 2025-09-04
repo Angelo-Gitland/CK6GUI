@@ -1,0 +1,188 @@
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- Create or get RemoteEvents
+local SetSkyboxEvent = ReplicatedStorage:FindFirstChild("SetSkyboxEvent") or Instance.new("RemoteEvent")
+SetSkyboxEvent.Name = "SetSkyboxEvent"
+SetSkyboxEvent.Parent = ReplicatedStorage
+
+local DecalSpamEvent = ReplicatedStorage:FindFirstChild("DecalSpamEvent") or Instance.new("RemoteEvent")
+DecalSpamEvent.Name = "DecalSpamEvent"
+DecalSpamEvent.Parent = ReplicatedStorage
+
+-- Create GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = Player.PlayerGui
+ScreenGui.Name = "CK6Gui"
+
+-- Main Frame
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 300, 0, 400)
+Frame.Position = UDim2.new(0.5, -150, 0.5, -200)
+Frame.BackgroundColor3 = Color3.fromRGB(255, 0, 0) -- Red background
+Frame.BorderColor3 = Color3.fromRGB(0, 0, 255) -- Blue border
+Frame.BorderSizePixel = 5
+Frame.Parent = ScreenGui
+
+-- Make GUI Draggable
+local dragging = false
+local dragStart
+local startPos
+
+Frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = Frame.Position
+    end
+end)
+
+Frame.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        Frame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+Frame.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+-- Title Label
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(1, 0, 0, 50)
+TitleLabel.Position = UDim2.new(0, 0, 0, 0)
+TitleLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 255) -- Blue background
+TitleLabel.TextColor3 = Color3.fromRGB(255, 0, 0) -- Red text
+TitleLabel.Text = "CK6 GUI"
+TitleLabel.Font = Enum.Font.SourceSansBold
+TitleLabel.TextSize = 24
+TitleLabel.Parent = Frame
+
+-- Set Skybox Button
+local SkyboxButton = Instance.new("TextButton")
+SkyboxButton.Size = UDim2.new(0.8, 0, 0, 50)
+SkyboxButton.Position = UDim2.new(0.1, 0, 0.2, 0)
+SkyboxButton.BackgroundColor3 = Color3.fromRGB(0, 0, 255) -- Blue background
+SkyboxButton.TextColor3 = Color3.fromRGB(255, 0, 0) -- Red text
+SkyboxButton.Text = "Set Skybox"
+SkyboxButton.Font = Enum.Font.SourceSans
+SkyboxButton.TextSize = 18
+SkyboxButton.Parent = Frame
+
+-- Join CK6 Label
+local JoinLabel = Instance.new("TextLabel")
+JoinLabel.Size = UDim2.new(0.8, 0, 0, 50)
+JoinLabel.Position = UDim2.new(0.1, 0, 0.35, 0)
+JoinLabel.BackgroundColor3 = Color3.fromRGB(255, 0, 0) -- Red background
+JoinLabel.TextColor3 = Color3.fromRGB(0, 0, 255) -- Blue text
+JoinLabel.Text = "Join CK6 Today!"
+JoinLabel.Font = Enum.Font.SourceSansBold
+JoinLabel.TextSize = 18
+JoinLabel.Parent = Frame
+
+-- Decal Spam Button
+local DecalButton = Instance.new("TextButton")
+DecalButton.Size = UDim2.new(0.8, 0, 0, 50)
+DecalButton.Position = UDim2.new(0.1, 0, 0.5, 0)
+DecalButton.BackgroundColor3 = Color3.fromRGB(0, 0, 255) -- Blue background
+DecalButton.TextColor3 = Color3.fromRGB(255, 0, 0) -- Red text
+DecalButton.Text = "Decal Spam"
+DecalButton.Font = Enum.Font.SourceSans
+DecalButton.TextSize = 18
+DecalButton.Parent = Frame
+
+-- Fly Button
+local FlyButton = Instance.new("TextButton")
+FlyButton.Size = UDim2.new(0.8, 0, 0, 50)
+FlyButton.Position = UDim2.new(0.1, 0, 0.65, 0)
+FlyButton.BackgroundColor3 = Color3.fromRGB(0, 0, 255) -- Blue background
+FlyButton.TextColor3 = Color3.fromRGB(255, 0, 0) -- Red text
+FlyButton.Text = "Toggle Fly"
+FlyButton.Font = Enum.Font.SourceSans
+FlyButton.TextSize = 18
+FlyButton.Parent = Frame
+
+-- Skybox Button Click
+SkyboxButton.MouseButton1Click:Connect(function()
+    SetSkyboxEvent:FireServer()
+    JoinLabel.Text = "Join CK6 Today!"
+end)
+
+-- Decal Spam Button Click
+DecalButton.MouseButton1Click:Connect(function()
+    DecalSpamEvent:FireServer()
+    JoinLabel.Text = "Join CK6 Today!"
+end)
+
+-- Fly Function
+local flying = false
+local bodyVelocity
+local bodyGyro
+
+local function startFlying()
+    local character = Player.Character
+    if not character or not character:FindFirstChild("HumanoidRootPart") then return end
+    
+    flying = true
+    FlyButton.Text = "Stop Flying"
+    
+    bodyVelocity = Instance.new("BodyVelocity")
+    bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+    bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+    bodyVelocity.Parent = character.HumanoidRootPart
+    
+    bodyGyro = Instance.new("BodyGyro")
+    bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+    bodyGyro.CFrame = character.HumanoidRootPart.CFrame
+    bodyGyro.Parent = character.HumanoidRootPart
+    
+    while flying do
+        local moveDirection = Vector3.new(0, 0, 0)
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+            moveDirection = moveDirection + character.HumanoidRootPart.CFrame.LookVector
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+            moveDirection = moveDirection - character.HumanoidRootPart.CFrame.LookVector
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+            moveDirection = moveDirection - character.HumanoidRootPart.CFrame.RightVector
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+            moveDirection = moveDirection + character.HumanoidRootPart.CFrame.RightVector
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+            moveDirection = moveDirection + Vector3.new(0, 1, 0)
+        end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+            moveDirection = moveDirection - Vector3.new(0, 1, 0)
+        end
+        
+        bodyVelocity.Velocity = moveDirection * 50 -- Adjust speed here
+        wait()
+    end
+end
+
+local function stopFlying()
+    flying = false
+    FlyButton.Text = "Toggle Fly"
+    if bodyVelocity then bodyVelocity:Destroy() end
+    if bodyGyro then bodyGyro:Destroy() end
+end
+
+FlyButton.MouseButton1Click:Connect(function()
+    if flying then
+        stopFlying()
+    else
+        startFlying()
+    end
+end)
